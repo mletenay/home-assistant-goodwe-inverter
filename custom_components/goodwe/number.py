@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 import logging
@@ -21,6 +22,9 @@ from .const import DOMAIN
 from .coordinator import GoodweConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
+
+# Time given to the inverter to apply a new value before it is read back
+READBACK_DELAY = 2
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -262,5 +266,19 @@ class InverterNumberEntity(NumberEntity):
         """Set new value to inverter."""
         if self.entity_description.setter:
             await self.entity_description.setter(self._inverter, int(value))
+            try:
+                # The inverter or library may have adjusted the requested value
+                # (e.g. clamped it), so show the value the inverter really holds.
+                await asyncio.sleep(READBACK_DELAY)
+                value = float(
+                    self.entity_description.mapper(
+                        await self.entity_description.getter(self._inverter)
+                    )
+                )
+            except (InverterError, ValueError):
+                _LOGGER.debug(
+                    "Could not read back %s after setting it",
+                    self.entity_description.key,
+                )
         self._attr_native_value = value
         self.async_write_ha_state()
