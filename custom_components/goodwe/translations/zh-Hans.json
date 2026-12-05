@@ -1,0 +1,145 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "设备已配置",
+            "already_in_progress": "配置正在进行中"
+        },
+        "error": {
+            "connection_error": "连接失败"
+        },
+        "flow_title": "固德威",
+        "step": {
+            "user": {
+                "data": {
+                    "host": "主机名或 IP 地址",
+                    "port": "端口（8899/UDP 或 502/TCP）",
+                    "protocol": "协议",
+                    "model_family": "逆变器系列（可选）"
+                },
+                "description": "连接到逆变器",
+                "title": "固德威逆变器"
+            }
+        }
+    },
+    "entity": {
+        "button": {
+            "synchronize_clock": {
+                "name": "同步逆变器时钟"
+            },
+            "start_inverter": {
+                "name": "启动逆变器"
+            },
+            "stop_inverter": {
+                "name": "停止逆变器"
+            }
+        },
+        "number": {
+            "battery_discharge_depth": {
+                "name": "放电深度（并网）"
+            },
+            "battery_discharge_depth_offline": {
+                "name": "放电深度（备用供电）"
+            },
+            "battery_soc_protection": {
+                "name": "电池荷电状态（SoC）保护"
+            },
+            "eco_mode_power": {
+                "name": "经济模式功率"
+            },
+            "eco_mode_soc": {
+                "name": "经济模式目标电量"
+            },
+            "ems_power_limit": {
+                "name": "EMS 功率限制"
+            },
+            "grid_export_limit": {
+                "name": "馈网功率上限"
+            },
+            "fast_charging_power": {
+                "name": "快充功率"
+            },
+            "fast_charging_soc": {
+                "name": "快充目标电量"
+            },
+            "soc_upper_limit": {
+                "name": "电池荷电状态上限"
+            }
+        },
+        "select": {
+            "ems_mode": {
+                "name": "能源管理模式",
+                "state": {
+                    "auto": "自动",
+                    "charge_pv": "光伏优先为电池充电",
+                    "discharge_pv": "电池放电（与光伏联合输出）",
+                    "import_ac": "从交流侧取电",
+                    "export_ac": "向交流侧送电",
+                    "conserve": "为离网运行保留电量",
+                    "off_grid": "离网",
+                    "battery_standby": "电池待机",
+                    "buy_power": "购电",
+                    "sell_power": "售电",
+                    "charge_battery": "电池充电",
+                    "discharge_battery": "电池放电"
+                }
+            },
+            "operation_mode": {
+                "name": "逆变器运行模式",
+                "state": {
+                    "backup": "备用供电模式",
+                    "eco": "经济模式",
+                    "eco_charge": "经济充电模式",
+                    "eco_discharge": "经济放电模式",
+                    "general": "通用模式",
+                    "off_grid": "离网模式",
+                    "peak_shaving": "削峰模式",
+                    "self_use": "自用模式"
+                }
+            }
+        },
+        "sensor": {
+            "grid_in_out_label": {
+                "state": {
+                    "0": "空闲",
+                    "1": "正在向电网送电",
+                    "2": "正在从电网取电"
+                }
+            }
+        },
+        "switch": {
+            "grid_export_limit_switch": {
+                "name": "馈网功率限制开关"
+            },
+            "fast_charging_switch": {
+                "name": "快充开关"
+            },
+            "load_control": {
+                "name": "负载控制"
+            },
+            "backup_supply_switch": {
+                "name": "备用供电"
+            },
+            "dod_holding_switch": {
+                "name": "保持放电深度"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "host": "主机名或 IP 地址",
+                    "port": "端口（8899/UDP 或 502/TCP）",
+                    "protocol": "协议",
+                    "keep_alive": "保持 TCP 连接",
+                    "model_family": "协议系列 [ET|DT|ES]",
+                    "scan_interval": "轮询间隔（秒）",
+                    "network_retries": "网络重试次数",
+                    "network_timeout": "网络请求超时（秒）"
+                },
+                "description": "配置可选网络参数",
+                "title": "固德威可选设置"
+            }
+        }
+    }
+}
