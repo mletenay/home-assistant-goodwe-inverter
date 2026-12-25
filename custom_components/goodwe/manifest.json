@@ -12,6 +12,8 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/mletenay/home-assistant-goodwe-inverter/issues",
   "loggers": ["goodwe"],
-  "requirements": ["goodwe==0.4.10"],
+  "requirements": [
+    "goodwe @ git+https://github.com/In-Dah-Bushes/goodwe.git@dev/goodwe-esa"
+  ],
   "version": "0.9.9.30"
 }

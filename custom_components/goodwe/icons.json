@@ -1,5 +1,35 @@
 {
   "entity": {
+    "binary_sensor": {
+      "battery_cluster_fault": {
+        "default": "mdi:battery-check",
+        "state": {
+          "on": "mdi:battery-alert",
+          "off": "mdi:battery-check"
+        }
+      },
+      "system_fault_active": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-octagon",
+          "off": "mdi:check-circle-outline"
+        }
+      },
+      "system_warning_active": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert",
+          "off": "mdi:check-circle-outline"
+        }
+      },
+      "meter_high_current": {
+        "default": "mdi:current-ac",
+        "state": {
+          "on": "mdi:flash-alert",
+          "off": "mdi:current-ac"
+        }
+      }
+    },
     "button": {
       "synchronize_clock": {
         "default": "mdi:clock-check-outline"
@@ -40,6 +70,14 @@
     "select": {
       "operation_mode": {
         "default": "mdi:solar-power"
+      }
+    },
+    "sensor": {
+      "battery_cell_voltage_delta": {
+        "default": "mdi:battery-heart-variant"
+      },
+      "battery_cell_temp_spread": {
+        "default": "mdi:thermometer-lines"
       }
     },
     "switch": {

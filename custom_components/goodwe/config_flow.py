@@ -20,11 +20,15 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    CONF_EXPECTED_BATTERY_CLUSTERS,
     CONF_KEEP_ALIVE,
+    CONF_METER_HIGH_CURRENT_THRESHOLD,
     CONF_MODBUS_ID,
     CONF_MODEL_FAMILY,
     CONF_NETWORK_RETRIES,
     CONF_NETWORK_TIMEOUT,
+    DEFAULT_EXPECTED_BATTERY_CLUSTERS,
+    DEFAULT_METER_HIGH_CURRENT_THRESHOLD,
     DEFAULT_MODBUS_ID,
     DEFAULT_NAME,
     DEFAULT_NETWORK_RETRIES,
@@ -37,6 +41,7 @@ PROTOCOL_CHOICES = ["UDP", "TCP"]
 CONFIG_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
+        vol.Optional(CONF_PORT): int,
         vol.Required(CONF_PROTOCOL, default="UDP"): vol.In(PROTOCOL_CHOICES),
         vol.Required(CONF_MODEL_FAMILY, default="none"): str,
     }
@@ -52,6 +57,12 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Optional(CONF_MODBUS_ID): int,
         vol.Optional(CONF_NETWORK_RETRIES): cv.positive_int,
         vol.Optional(CONF_NETWORK_TIMEOUT): cv.positive_int,
+        vol.Optional(CONF_EXPECTED_BATTERY_CLUSTERS): vol.All(
+            vol.Coerce(int), vol.Range(min=0)
+        ),
+        vol.Optional(CONF_METER_HIGH_CURRENT_THRESHOLD): vol.All(
+            vol.Coerce(float), vol.Range(min=1.0)
+        ),
     }
 )
 
@@ -86,6 +97,12 @@ class OptionsFlowHandler(OptionsFlow):
             CONF_NETWORK_TIMEOUT, DEFAULT_NETWORK_TIMEOUT
         )
         modbus_id = self.entry.options.get(CONF_MODBUS_ID, DEFAULT_MODBUS_ID)
+        expected_battery_clusters = self.entry.options.get(
+            CONF_EXPECTED_BATTERY_CLUSTERS, DEFAULT_EXPECTED_BATTERY_CLUSTERS
+        )
+        meter_high_current_threshold = self.entry.options.get(
+            CONF_METER_HIGH_CURRENT_THRESHOLD, DEFAULT_METER_HIGH_CURRENT_THRESHOLD
+        )
 
         return self.async_show_form(
             step_id="init",
@@ -103,6 +120,8 @@ class OptionsFlowHandler(OptionsFlow):
                     CONF_NETWORK_RETRIES: network_retries,
                     CONF_NETWORK_TIMEOUT: network_timeout,
                     CONF_MODBUS_ID: modbus_id,
+                    CONF_EXPECTED_BATTERY_CLUSTERS: expected_battery_clusters,
+                    CONF_METER_HIGH_CURRENT_THRESHOLD: meter_high_current_threshold,
                 },
             ),
         )
@@ -151,8 +170,8 @@ class GoodweFlowHandler(ConfigFlow, domain=DOMAIN):
             host = user_input[CONF_HOST]
             protocol = user_input[CONF_PROTOCOL]
             model_family = user_input[CONF_MODEL_FAMILY]
-            port = user_input.get(
-                CONF_PORT, GOODWE_UDP_PORT if protocol == "UDP" else GOODWE_TCP_PORT
+            port = user_input.get(CONF_PORT) or (
+                GOODWE_UDP_PORT if protocol == "UDP" else GOODWE_TCP_PORT
             )
 
             try:

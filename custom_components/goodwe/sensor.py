@@ -10,6 +10,7 @@ import logging
 from typing import Any
 
 from goodwe import Inverter, Sensor, SensorKind
+from goodwe import sensor as goodwe_sensor
 from goodwe.sensor import (
     Enum,
     Enum2,
@@ -83,6 +84,13 @@ _ICONS: dict[SensorKind, str] = {
 }
 
 
+_TEXT_SENSOR_TYPES: tuple[type, ...] = tuple(
+    cls
+    for cls in (EnumBitmap4, EnumBitmap22, getattr(goodwe_sensor, "String", None))
+    if cls is not None
+)
+
+
 @dataclass(frozen=True)
 class GoodweSensorEntityDescription(SensorEntityDescription):
     """Class describing Goodwe sensor entities."""
@@ -93,6 +101,58 @@ class GoodweSensorEntityDescription(SensorEntityDescription):
     available: Callable[[GoodweUpdateCoordinator], bool] = lambda coordinator: (
         coordinator.last_update_success
     )
+
+
+@dataclass(frozen=True, kw_only=True)
+class GoodweDerivedSensorEntityDescription(SensorEntityDescription):
+    """Class describing derived Goodwe sensor entities."""
+
+    required_sensors: tuple[str, ...]
+    value_fn: Callable[[GoodweUpdateCoordinator], StateType]
+
+
+def _battery_cell_voltage_delta(coordinator: GoodweUpdateCoordinator) -> StateType:
+    """Calculate spread between max and min battery cell voltage in mV."""
+    vmax = coordinator.sensor_value("battery_max_cell_voltage")
+    vmin = coordinator.sensor_value("battery_min_cell_voltage")
+    if vmax is None or vmin is None:
+        return None
+    return round((float(vmax) - float(vmin)) * 1000)
+
+
+def _battery_cell_temp_spread(coordinator: GoodweUpdateCoordinator) -> StateType:
+    """Calculate spread between max and min battery cell temperature in °C."""
+    tmax = coordinator.sensor_value("battery_max_cell_temp")
+    tmin = coordinator.sensor_value("battery_min_cell_temp")
+    if tmax is None or tmin is None:
+        return None
+    return round(float(tmax) - float(tmin), 1)
+
+
+_DERIVED_SENSORS: tuple[GoodweDerivedSensorEntityDescription, ...] = (
+    GoodweDerivedSensorEntityDescription(
+        key="battery_cell_voltage_delta",
+        translation_key="battery_cell_voltage_delta",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.MILLIVOLT,
+        suggested_display_precision=0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        required_sensors=("battery_max_cell_voltage", "battery_min_cell_voltage"),
+        value_fn=_battery_cell_voltage_delta,
+    ),
+    GoodweDerivedSensorEntityDescription(
+        key="battery_cell_temp_spread",
+        translation_key="battery_cell_temp_spread",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        required_sensors=("battery_max_cell_temp", "battery_min_cell_temp"),
+        value_fn=_battery_cell_temp_spread,
+    ),
+)
 
 
 _DESCRIPTIONS: dict[str, GoodweSensorEntityDescription] = {
@@ -107,6 +167,12 @@ _DESCRIPTIONS: dict[str, GoodweSensorEntityDescription] = {
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+    ),
+    "mV": GoodweSensorEntityDescription(
+        key="mV",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.MILLIVOLT,
     ),
     "W": GoodweSensorEntityDescription(
         key="W",
@@ -180,16 +246,26 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the GoodWe inverter from a config entry."""
-    entities: list[InverterSensor] = []
+    entities: list[SensorEntity] = []
     inverter = config_entry.runtime_data.inverter
     coordinator = config_entry.runtime_data.coordinator
     device_info = config_entry.runtime_data.device_info
+    sensors = list(inverter.sensors())
+    available_sensor_ids = {sensor.id_ for sensor in sensors}
 
     # Individual inverter sensors entities
     entities.extend(
         InverterSensor(coordinator, device_info, inverter, sensor)
-        for sensor in inverter.sensors()
+        for sensor in sensors
     )
+
+    # Derived diagnostic sensors (cell voltage delta, cell temp spread, etc.)
+    entities.extend(
+        DerivedInverterSensor(coordinator, device_info, inverter, description)
+        for description in _DERIVED_SENSORS
+        if all(req in available_sensor_ids for req in description.required_sensors)
+    )
+
     async_add_entities(entities)
 
 
@@ -221,13 +297,13 @@ class InverterSensor(CoordinatorEntity[GoodweUpdateCoordinator], SensorEntity):
                 self.entity_description = ENUM_SENSOR
                 self._attr_options = list(sensor._labels.values())
             elif (
-                isinstance(sensor, (EnumBitmap4, EnumBitmap22))
+                isinstance(sensor, _TEXT_SENSOR_TYPES)
                 or sensor.id_ == "timestamp"
             ):
                 self.entity_description = TEXT_SENSOR
             else:
                 self.entity_description = DIAG_SENSOR
-                self._attr_native_unit_of_measurement = sensor.unit
+                self._attr_native_unit_of_measurement = sensor.unit or None
         self._attr_icon = _ICONS.get(sensor.kind)
         # Set the inverter SoC as main device battery sensor
         if sensor.id_ == BATTERY_SOC:
@@ -286,3 +362,28 @@ class InverterSensor(CoordinatorEntity[GoodweUpdateCoordinator], SensorEntity):
         if self._sensor.id_ in DAILY_RESET and self._stop_reset is not None:
             self._stop_reset()
         await super().async_will_remove_from_hass()
+
+
+class DerivedInverterSensor(CoordinatorEntity[GoodweUpdateCoordinator], SensorEntity):
+    """Entity representing a derived sensor calculated from inverter data."""
+
+    _attr_has_entity_name = True
+    entity_description: GoodweDerivedSensorEntityDescription
+
+    def __init__(
+        self,
+        coordinator: GoodweUpdateCoordinator,
+        device_info: DeviceInfo,
+        inverter: Inverter,
+        description: GoodweDerivedSensorEntityDescription,
+    ) -> None:
+        """Initialize a derived inverter sensor."""
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{DOMAIN}-{description.key}-{inverter.serial_number}"
+        self._attr_device_info = device_info
+
+    @property
+    def native_value(self) -> StateType:
+        """Return the calculated value."""
+        return self.entity_description.value_fn(self.coordinator)

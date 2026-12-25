@@ -22,6 +22,20 @@
         }
     },
     "entity": {
+        "binary_sensor": {
+            "battery_cluster_fault": {
+                "name": "Battery cluster fault"
+            },
+            "system_fault_active": {
+                "name": "System fault active"
+            },
+            "system_warning_active": {
+                "name": "System warning active"
+            },
+            "meter_high_current": {
+                "name": "Meter high current"
+            }
+        },
         "button": {
             "synchronize_clock": {
                 "name": "Synchronize inverter clock"
@@ -95,6 +109,12 @@
             }
         },
         "sensor": {
+            "battery_cell_voltage_delta": {
+                "name": "Battery cell voltage delta"
+            },
+            "battery_cell_temp_spread": {
+                "name": "Battery cell temperature spread"
+            },
             "grid_in_out_label": {
                 "state": {
                     "0": "Idle",
@@ -131,8 +151,11 @@
                     "keep_alive": "TCP Keep alive",
                     "model_family": "Protocol Family [ET|DT|ES]",
                     "scan_interval": "Scan interval (s)",
+                    "modbus_id": "Modbus ID (0 = default)",
                     "network_retries": "Network retry attempts",
-                    "network_timeout": "Network request timeout (s)"
+                    "network_timeout": "Network request timeout (s)",
+                    "expected_battery_clusters": "Expected battery clusters (0 = auto)",
+                    "meter_high_current_threshold": "Meter high current alert threshold (A)"
                 },
                 "description": "Specify optional (network) settings",
                 "title": "GoodWe optional settings"
